@@ -4,7 +4,10 @@ const int PWMA=5, AIN1=2, AIN2=3, PWMB=6, BIN1=4, BIN2=7, STBY=8;
 const int TRIG=9, ECHO=10;
 const int SPEED=130, TURN_SPEED=130;
 const int SAFE_CM=30, PIVOT_MIN_CM=12, TIE_CM=3;
-const int SCAN_MS=300;
+const int SCAN_MS=250;
+const int SETTLE_MS=80;
+unsigned long lastPing=0;
+bool pinged=false;
 bool halted=false;
 
 void stopMotors(){
@@ -12,7 +15,6 @@ void stopMotors(){
   digitalWrite(STBY,LOW);
 }
 void drive(int l,int r){
-  analogWrite(PWMA,0); analogWrite(PWMB,0);
   digitalWrite(AIN1,l>0); digitalWrite(AIN2,l<0);
   digitalWrite(BIN1,r<0); digitalWrite(BIN2,r>0);
   digitalWrite(STBY,HIGH);
@@ -20,20 +22,22 @@ void drive(int l,int r){
   analogWrite(PWMB,constrain(abs(r),0,255));
 }
 float distanceCm(){
+  // Maintain at least 60 ms between ultrasonic triggers.
+  if(pinged){while(millis()-lastPing<60) delay(1);}
+  lastPing=millis(); pinged=true;
   digitalWrite(TRIG,LOW); delayMicroseconds(2);
   digitalWrite(TRIG,HIGH); delayMicroseconds(10);
   digitalWrite(TRIG,LOW);
-  unsigned long us=pulseIn(ECHO,HIGH,30000);
+  unsigned long us=pulseIn(ECHO,HIGH,25000);
   float cm=us*0.0343/2.0;
   return (us==0 || cm<2 || cm>400) ? -1 : cm;
 }
 float scan(){
   float smallest=400;
-  for(int i=0;i<3;i++){
+  for(int i=0;i<2;i++){
     float d=distanceCm();
     if(d<0)return -1;
     if(d<smallest)smallest=d;
-    delay(65);
   }
   return smallest;
 }
@@ -41,7 +45,7 @@ void pivot(int direction,int ms){
   drive(direction*TURN_SPEED,-direction*TURN_SPEED);
   delay(ms);
   stopMotors();
-  delay(150);
+  delay(SETTLE_MS);
 }
 void halt(){
   stopMotors(); halted=true;
@@ -61,8 +65,8 @@ void loop(){
   if(halted){stopMotors();delay(100);return;}
   float front=distanceCm();
   if(front<0){halt();return;}
-  if(front>SAFE_CM){drive(SPEED,SPEED);delay(65);return;}
-  stopMotors();delay(150);
+  if(front>SAFE_CM){drive(SPEED,SPEED);return;}
+  stopMotors();delay(SETTLE_MS);
   if(front<PIVOT_MIN_CM){halt();return;}
   pivot(-1,SCAN_MS);
   float l=scan();
@@ -81,5 +85,5 @@ void loop(){
   float check=scan();
   if(check<=SAFE_CM){halt();return;}
   drive(SPEED,SPEED);
-  delay(65);
+  
 }
