@@ -1,4 +1,4 @@
-# Wiring and power
+# Wiring and power — V2 (removable connectors)
 
 Match printed pin labels, not physical orientation. Disconnect all power before wiring.
 
@@ -40,3 +40,6 @@ For bench tests, power Arduino from computer USB and motors from power bank. For
 
 ## Test order
 Board test, distance test, one motor at a time, forward test with wheels raised, then supervised obstacle experiments. Keep motor power cutoff accessible. If resets occur, check voltage sag and use separate supplies if needed.
+
+## Removable wiring upgrade
+Have an adult inspect the pads and solder 2.54 mm male headers where appropriate. Use snug female-to-male jumpers for the seven Arduino control signals and low-current logic connections. Use rated direct connectors (such as suitable screw terminals) and wires for VM, motor ground and AO1/AO2/BO1/BO2; do not carry motor current through mini breadboard contacts or ordinary signal jumpers. Secure bundles to the chassis with zip ties and leave slack at the connectors. Verify continuity and absence of shorts with power disconnected, then repeat the individual motor and sensor tests with wheels lifted. The existing firmware pin mapping and mirrored right motor correction are unchanged. This revised mechanical connection arrangement has not yet been physically tested.
